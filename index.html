@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neta School - English Test</title>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --text: #1a1a1a;
+            --accent: #000000;
+            --gray: #f4f4f4;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #app {
+            width: 100%;
+            max-width: 600px;
+            padding: 40px 20px;
+        }
+
+        h1 { font-size: 1.5rem; text-transform: uppercase; letter-spacing: 2px; text-align: center; margin-bottom: 40px; }
+        h2 { font-size: 1.1rem; margin-bottom: 20px; }
+
+        .card {
+            border: 1px solid #eee;
+            padding: 30px;
+            border-radius: 2px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            background: var(--bg);
+            border: 1px solid var(--accent);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1rem;
+            text-align: left;
+        }
+
+        .btn:hover {
+            background: var(--accent);
+            color: var(--bg);
+        }
+
+        .btn-main {
+            text-align: center;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .question-meta { font-size: 0.8rem; color: #888; margin-bottom: 10px; }
+        .reading-box {
+            background: var(--gray);
+            padding: 15px;
+            margin-bottom: 15px;
+            font-style: italic;
+            font-size: 0.95rem;
+        }
+
+        .error-item {
+            border-left: 3px solid #ff4444;
+            padding-left: 15px;
+            margin-bottom: 20px;
+            font-size: 0.9rem;
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <h1>Neta School</h1>
+
+    <div id="screen-age" class="card">
+        <h2>Оберіть свій вік:</h2>
+        <button class="btn" onclick="startTest('kids')">Діти</button>
+        <button class="btn" onclick="startTest('teens')">Підлітки</button>
+        <button class="btn" onclick="startTest('adults')">16+</button>
+    </div>
+
+    <div id="screen-quiz" class="card hidden">
+        <div id="quiz-header">
+            <div class="question-meta" id="current-level-display">Level: A1</div>
+            <div class="question-meta" id="question-progress">Питання 1 з 6</div>
+        </div>
+        <div id="question-container">
+            <p id="question-text" style="font-weight: 500;"></p>
+            <div id="reading-text" class="reading-box hidden"></div>
+            <div id="options-container"></div>
+        </div>
+    </div>
+
+    <div id="screen-result" class="card hidden">
+        <h2>Ваш результат: <span id="final-level"></span></h2>
+        <p>Зробіть скриншот цього екрана та надішліть нам.</p>
+        <hr>
+        <div id="errors-report"></div>
+        <button class="btn btn-main" onclick="location.reload()">Пройти ще раз</button>
+    </div>
+</div>
+
+<script>
+    const questionsData = {
+        'A1': [
+            { type: 'Grammar', q: 'I ___ a student.', o: ['am', 'is', 'are'], a: 0 },
+            { type: 'Vocabulary', q: 'This is my ___ .', o: ['book', 'books', 'booking'], a: 0 },
+            { type: 'Grammar', q: 'She ___ happy.', o: ['are', 'is', 'am'], a: 1 },
+            { type: 'Reading', text: 'My name is Tom. I am 13. I like football.', q: 'What does Tom like?', o: ['Football', 'Music', 'Reading'], a: 0 },
+            { type: 'Grammar', q: 'We ___ from Ukraine.', o: ['is', 'am', 'are'], a: 2 },
+            { type: 'Vocabulary', q: 'The sky is ___ .', o: ['blue', 'run', 'big'], a: 0 }
+        ],
+        'A2': [
+            { type: 'Grammar', q: 'She usually ___ to school by bus.', o: ['go', 'goes', 'going'], a: 1 },
+            { type: 'Vocabulary', q: 'I need some ___ for my tea.', o: ['sugar', 'chair', 'paper'], a: 0 },
+            { type: 'Grammar', q: 'There ___ two cats in the room.', o: ['is', 'are', 'am'], a: 1 },
+            { type: 'Reading', text: 'Anna gets up at 7 a.m. She has breakfast and goes to school at 8 a.m.', q: 'What time does Anna go to school?', o: ['7 a.m.', '8 a.m.', '9 a.m.'], a: 1 },
+            { type: 'Grammar', q: 'I ___ TV every evening.', o: ['watch', 'watches', 'watching'], a: 0 },
+            { type: 'Vocabulary', q: 'The opposite of “hot” is ___ .', o: ['warm', 'cold', 'fast'], a: 1 }
+        ],
+        'B1': [
+            { type: 'Grammar', q: 'If it rains, we ___ at home.', o: ['stay', 'stayed', 'will stay'], a: 0 },
+            { type: 'Vocabulary', q: 'I was very ___ because I passed the test.', o: ['excited', 'exciting', 'excite'], a: 0 },
+            { type: 'Grammar', q: 'She has lived here ___ 2020.', o: ['for', 'since', 'during'], a: 1 },
+            { type: 'Reading', text: 'Mark works hard every day. He wants to become a doctor because he likes helping people.', q: 'Why does Mark want to become a doctor?', o: ['He likes money', 'He likes helping people', 'He likes traveling'], a: 1 },
+            { type: 'Grammar', q: 'I don’t mind ___ early on weekends.', o: ['getting up', 'get up', 'gets up'], a: 0 },
+            { type: 'Vocabulary', q: '“Reliable” means ___ .', o: ['easy to trust', 'very loud', 'always late'], a: 0 }
+        ],
+        'B2': [
+            { type: 'Grammar', q: 'By the time we arrived, the movie ___.', o: ['started', 'had started', 'starts'], a: 1 },
+            { type: 'Vocabulary', q: 'The article gave a very ___ explanation of the topic.', o: ['clear', 'clearly', 'clearing'], a: 0 },
+            { type: 'Grammar', q: 'I would rather you ___ me tomorrow.', o: ['call', 'called', 'calling'], a: 1 },
+            { type: 'Reading', text: 'Many students think social media is useful because it helps them stay connected. However, too much screen time can reduce concentration.', q: 'What is one negative effect mentioned?', o: ['Better memory', 'Reduced concentration', 'Faster reading'], a: 1 },
+            { type: 'Grammar', q: 'This is the book ___ I told you about.', o: ['who', 'which', 'where'], a: 1 },
+            { type: 'Vocabulary', q: '“Flexible” means ___ .', o: ['able to change easily', 'very expensive', 'difficult to use'], a: 0 }
+        ]
+    };
+
+    let currentLevelIdx = 0;
+    const levels = ['A1', 'A2', 'B1', 'B2'];
+    let currentQuestionIdx = 0;
+    let score = 0;
+    let attempts = 0;
+    let allErrors = [];
+
+    function startTest(age) {
+        document.getElementById('screen-age').classList.add('hidden');
+        document.getElementById('screen-quiz').classList.remove('hidden');
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const level = levels[currentLevelIdx];
+        const qData = questionsData[level][currentQuestionIdx];
+        
+        document.getElementById('current-level-display').innerText = `Рівень: ${level}`;
+        document.getElementById('question-progress').innerText = `Питання ${currentQuestionIdx + 1} з 6`;
+        document.getElementById('question-text').innerText = qData.q;
+
+        const readingBox = document.getElementById('reading-text');
+        if(qData.text) {
+            readingBox.innerText = qData.text;
+            readingBox.classList.remove('hidden');
+        } else {
+            readingBox.classList.add('hidden');
+        }
+
+        const optionsCont = document.getElementById('options-container');
+        optionsCont.innerHTML = '';
+        qData.o.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'btn';
+            btn.innerText = opt;
+            btn.onclick = () => handleAnswer(idx);
+            optionsCont.appendChild(btn);
+        });
+    }
+
+    function handleAnswer(choiceIdx) {
+        const level = levels[currentLevelIdx];
+        const qData = questionsData[level][currentQuestionIdx];
+
+        if(choiceIdx === qData.a) {
+            score++;
+        } else {
+            allErrors.push({
+                level: level,
+                question: qData.q,
+                yourAnswer: qData.o[choiceIdx],
+                correctAnswer: qData.o[qData.a]
+            });
+        }
+
+        currentQuestionIdx++;
+
+        if(currentQuestionIdx < 6) {
+            renderQuestion();
+        } else {
+            processLevelEnd();
+        }
+    }
+
+    function processLevelEnd() {
+        if(score >= 3) {
+            // Success - move to next level
+            if(currentLevelIdx < levels.length - 1) {
+                currentLevelIdx++;
+                currentQuestionIdx = 0;
+                score = 0;
+                attempts = 0;
+                // We keep errors but maybe clear for the new level? 
+                // Let's keep all for the final report.
+                renderQuestion();
+            } else {
+                showResult(levels[currentLevelIdx]);
+            }
+        } else {
+            // Failed level
+            attempts++;
+            if(attempts < 2) {
+                alert("Результат недостатній для наступного рівня. Спробуйте ще раз цей же рівень.");
+                currentQuestionIdx = 0;
+                score = 0;
+                // Clear errors for THIS level attempt to avoid duplicates
+                allErrors = allErrors.filter(e => e.level !== levels[currentLevelIdx]);
+                renderQuestion();
+            } else {
+                // Failed twice - finish
+                const finalLevel = currentLevelIdx === 0 ? "Початковий (нижче A1)" : levels[currentLevelIdx - 1];
+                showResult(finalLevel);
+            }
+        }
+    }
+
+    function showResult(level) {
+        document.getElementById('screen-quiz').classList.add('hidden');
+        document.getElementById('screen-result').classList.remove('hidden');
+        document.getElementById('final-level').innerText = level;
+
+        const report = document.getElementById('errors-report');
+        if(allErrors.length === 0) {
+            report.innerHTML = "<p>Чудово! Ви не допустили жодної помилки.</p>";
+        } else {
+            report.innerHTML = "<h3>Ваші помилки:</h3>";
+            allErrors.forEach(err => {
+                report.innerHTML += `
+                    <div class="error-item">
+                        <strong>[${err.level}] ${err.question}</strong><br>
+                        <span style="color:red">Ваша відповідь: ${err.yourAnswer}</span><br>
+                        <span style="color:green">Правильна відповідь: ${err.correctAnswer}</span>
+                    </div>
+                `;
+            });
+        }
+    }
+</script>
+
+</body>
+</html>
